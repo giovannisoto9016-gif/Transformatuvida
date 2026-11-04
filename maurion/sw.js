@@ -1,5 +1,5 @@
 // Cache de la app para que funcione sin internet.
-const CACHE = 'maurion-v18';
+const CACHE = 'maurion-v19';
 const ASSETS = [
   './',
   './index.html',

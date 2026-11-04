@@ -133,6 +133,16 @@ function saveState() {
   }
 }
 
+// Reinicio pedido por el dueño: la primera vez que se abra esta versión se borran
+// los datos guardados y la app arranca de cero, como nueva. Solo ocurre una vez por dispositivo.
+const RESET_EPOCH = '2026-11-04';
+try {
+  if (localStorage.getItem('maurion.resetEpoch') !== RESET_EPOCH) {
+    ['presupuesto.v1', 'maurion.apikey', 'maurion.fx', 'maurion.weather', 'maurion.rates'].forEach(k => localStorage.removeItem(k));
+    localStorage.setItem('maurion.resetEpoch', RESET_EPOCH);
+  }
+} catch { /* sin almacenamiento */ }
+
 let state = loadState();
 let currentMonth = monthKey(new Date());
 let currentView = 'hub';
@@ -2822,7 +2832,7 @@ goto('hub');
 if (!state.profile.onboarded) startOnboarding();
 else showLock();
 
-const APP_VERSION = '18';
+const APP_VERSION = '19';
 $('#appVersion').textContent = 'Versión ' + APP_VERSION;
 
 // Borra la caché y recarga para traer la última versión publicada.
