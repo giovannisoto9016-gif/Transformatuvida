@@ -59,6 +59,13 @@ dialog::backdrop{background:rgba(30,20,40,.5)}
 .bar{height:8px;background:var(--pl);border-radius:4px;overflow:hidden;margin-top:4px}
 .bar i{display:block;height:100%;background:var(--p2)}
 .total{font-size:22px;font-weight:700;text-align:right;margin:10px 0}
+.ph{width:48px;height:48px;border-radius:10px;object-fit:cover;background:var(--pl);flex:none;display:flex;align-items:center;justify-content:center;font-size:22px}
+.cat{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cat .it{background:#fff;border:1px solid var(--b);border-radius:14px;overflow:hidden}
+.cat .it .im{aspect-ratio:1;width:100%;object-fit:cover;background:var(--pl);display:flex;align-items:center;justify-content:center;font-size:44px}
+.cat .it div.tx{padding:8px 10px}
+.cat .it b{display:block;font-size:14px}
+.prev{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-top:8px}
 .toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:#2d2438;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;font-size:14px}
 </style>
 </head>
@@ -102,6 +109,10 @@ const cli=id=>D.clientes.find(c=>c.id===id);
 const prod=id=>D.productos.find(p=>p.id===id);
 const deuda=cid=>{const f=D.ventas.filter(v=>v.cliente===cid&&v.pago==='Fiado').reduce((a,v)=>a+v.total,0);const ab=D.abonos.filter(a=>a.cliente===cid).reduce((a,x)=>a+x.monto,0);return f-ab};
 const wa=(tel,msg)=>{let t=String(tel||'').replace(/\D/g,'');if(t.length===10)t='57'+t;window.open('https://wa.me/'+t+'?text='+encodeURIComponent(msg),'_blank')};
+const foto=(p,cls='ph')=>p.foto?`<img class="${cls}" src="${p.foto}" alt="">`:`<div class="${cls}">${p.tipo==='servicio'?'💆':'🌿'}</div>`;
+function comprimir(file){return new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const M=600,k=Math.min(1,M/Math.max(i.width,i.height));const c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.75))};i.onerror=ko;i.src=r.result};r.readAsDataURL(file)})}
+let fotoTmp=null;
+async function cargarFoto(inp){if(!inp.files[0])return;try{fotoTmp=await comprimir(inp.files[0]);$('#pfp').innerHTML=`<img class="prev" src="${fotoTmp}">`}catch(e){toast('No se pudo leer la foto')}}
 const dlg=$('#dlg');
 const abrir=html=>{$('#dlgc').innerHTML=html;dlg.showModal()};
 const cerrar=()=>dlg.close();
@@ -113,7 +124,7 @@ let page='inicio',sub={};
 function go(p){page=p;render();scrollTo(0,0)}
 function render(){
   $('#hdate').textContent=new Date().toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'});
-  $('#nav').innerHTML=PAGES.map(([k,i,l])=>`<button class="${page===k||(k==='mas'&&['gastos','fiados','reportes','ajustes','mas'].includes(page))?'on':''}" onclick="go('${k}')"><span>${i}</span>${l}</button>`).join('');
+  $('#nav').innerHTML=PAGES.map(([k,i,l])=>`<button class="${page===k||(k==='mas'&&['gastos','fiados','reportes','ajustes','mas','catalogo'].includes(page))?'on':''}" onclick="go('${k}')"><span>${i}</span>${l}</button>`).join('');
   $('#app').innerHTML=(V[page]||V.inicio)();
 }
 
@@ -156,7 +167,7 @@ V.vender=()=>{
   const tot=cart.reduce((s,i)=>s+i.precio*i.cant,0);
   return `<h2>Nueva venta</h2>
   <input placeholder="🔍 Buscar producto o servicio" value="${esc(sub.qv||'')}" oninput="sub.qv=this.value;render();const i=document.querySelector('main input');i.focus();i.setSelectionRange(99,99)">
-  <div class="card" style="margin-top:10px">${list.map(p=>`<div class="row"><div class="info"><div>${esc(p.nombre)}</div><div class="muted">${money(p.precio)} ${p.tipo==='servicio'?'· <span class="tag">Servicio</span>':'· Stock: '+p.stock}</div></div><button class="btn sm" onclick="addCart('${p.id}')">+ Agregar</button></div>`).join('')||'<div class="empty">Sin resultados</div>'}</div>
+  <div class="card" style="margin-top:10px">${list.map(p=>`<div class="row">${foto(p)}<div class="info"><div>${esc(p.nombre)}</div><div class="muted">${money(p.precio)} ${p.tipo==='servicio'?'· <span class="tag">Servicio</span>':'· Stock: '+p.stock}</div></div><button class="btn sm" onclick="addCart('${p.id}')">+ Agregar</button></div>`).join('')||'<div class="empty">Sin resultados</div>'}</div>
   <div class="card"><h3>🧾 Carrito</h3>
   ${cart.length?cart.map((i,k)=>`<div class="row"><div class="info"><div>${esc(i.nombre)}</div><div class="muted">${money(i.precio)} c/u</div></div><div class="qty"><button onclick="qty(${k},-1)">−</button><b>${i.cant}</b><button onclick="qty(${k},1)">+</button></div></div>`).join('')+`<div class="total">Total: ${money(tot)}</div><button class="btn ok full" onclick="cobrar()">Cobrar ${money(tot)}</button>`:'<div class="empty">Agrega productos o servicios</div>'}
   </div>`;
@@ -229,23 +240,28 @@ V.inventario=()=>{
   const valor=D.productos.filter(p=>p.tipo==='producto').reduce((s,p)=>s+p.costo*Math.max(0,p.stock),0);
   return `<h2>Productos y servicios</h2>
   <div class="tabs"><button class="${f==='producto'?'on':''}" onclick="sub.if='producto';render()">🧴 Productos</button><button class="${f==='servicio'?'on':''}" onclick="sub.if='servicio';render()">💆 Servicios</button></div>
+  <button class="btn sec full" style="margin-bottom:10px" onclick="go('catalogo')">🛍️ Ver catálogo para clientes</button>
   ${f==='producto'?`<p class="muted">Valor del inventario (a costo): <b>${money(valor)}</b></p>`:''}
-  <div class="card">${l.map(p=>`<div class="row" onclick="formProducto('${p.id}')" style="cursor:pointer"><div class="info"><div>${esc(p.nombre)}</div><div class="muted">Precio ${money(p.precio)} · Costo ${money(p.costo)} · Ganas ${money(p.precio-p.costo)}</div></div>${p.tipo==='producto'?`<span class="tag ${p.stock<=0?'bad':p.stock<=D.cfg.stockMin?'warn':'ok'}">${p.stock} und</span>`:''}</div>`).join('')||'<div class="empty">Nada por aquí todavía</div>'}</div>
+  <div class="card">${l.map(p=>`<div class="row" onclick="formProducto('${p.id}')" style="cursor:pointer">${foto(p)}<div class="info"><div>${esc(p.nombre)}</div><div class="muted">Precio ${money(p.precio)} · Costo ${money(p.costo)} · Ganas ${money(p.precio-p.costo)}</div></div>${p.tipo==='producto'?`<span class="tag ${p.stock<=0?'bad':p.stock<=D.cfg.stockMin?'warn':'ok'}">${p.stock} und</span>`:''}</div>`).join('')||'<div class="empty">Nada por aquí todavía</div>'}</div>
   <button class="fab" onclick="formProducto(null,'${f}')">+</button>`;
 };
 function formProducto(id,tipo){
-  const p=id?prod(id):{tipo:tipo||'producto',precio:'',costo:'',stock:0};
+  const p=id?prod(id):{tipo:tipo||'producto',precio:'',costo:'',stock:0};fotoTmp=null;
   abrir(`<h2>${id?'Editar':'Nuevo'} ${p.tipo==='servicio'?'servicio':'producto'}</h2>
+  <label>Foto</label><div class="btns"><label class="btn sec sm" style="margin:0;color:var(--p)">📷 Tomar foto<input type="file" accept="image/*" capture="environment" style="display:none" onchange="cargarFoto(this)"></label><label class="btn sec sm" style="margin:0;color:var(--p)">🖼️ Galería<input type="file" accept="image/*" style="display:none" onchange="cargarFoto(this)"></label>${p.foto?`<button class="btn sec sm" onclick="fotoTmp='';$('#pfp').innerHTML=''">Quitar</button>`:''}</div><div id="pfp">${p.foto?`<img class="prev" src="${p.foto}">`:''}</div>
   <label>Nombre</label><input id="pn" value="${esc(p.nombre||'')}">
+  <label>Categoría</label><input id="pg" list="cats" value="${esc(p.categoria||'')}" placeholder="Ej: Aceites esenciales, Velas, Difusores"><datalist id="cats">${[...new Set(D.productos.map(x=>x.categoria).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+  <label>Descripción (beneficios, uso, presentación)</label><textarea id="pd" rows="3">${esc(p.desc||'')}</textarea>
+  <label><input type="checkbox" id="pv" style="width:auto" ${p.oculto?'':'checked'}> Mostrar en el catálogo</label>
   <div class="grid"><div><label>Precio de venta</label><input id="pp" type="number" inputmode="numeric" value="${p.precio}"></div><div><label>Costo</label><input id="pc" type="number" inputmode="numeric" value="${p.costo}"></div></div>
   ${p.tipo==='producto'?`<label>Unidades en inventario</label><input id="ps" type="number" inputmode="numeric" value="${p.stock}">${id?`<div class="btns" style="margin-top:6px"><button class="btn sec sm" onclick="$('#ps').value=+$('#ps').value+1">+1</button><button class="btn sec sm" onclick="$('#ps').value=+$('#ps').value+6">+6</button><button class="btn sec sm" onclick="$('#ps').value=+$('#ps').value+12">+12</button></div>`:''}`:''}
   <div class="btns" style="margin-top:14px">${id?`<button class="btn bad" onclick="borrarProducto('${id}')">Eliminar</button>`:''}<button class="btn sec" onclick="cerrar()">Cancelar</button><button class="btn" style="flex:1" onclick="guardarProducto('${id||''}','${p.tipo}')">Guardar</button></div>`);
 }
 function guardarProducto(id,tipo){
   const n=$('#pn').value.trim();if(!n){toast('Escribe el nombre');return}
-  const o={nombre:n,precio:+$('#pp').value||0,costo:+$('#pc').value||0,stock:tipo==='producto'?(+$('#ps').value||0):null};
+  const o={nombre:n,precio:+$('#pp').value||0,costo:+$('#pc').value||0,stock:tipo==='producto'?(+$('#ps').value||0):null,categoria:$('#pg').value.trim(),desc:$('#pd').value.trim(),oculto:!$('#pv').checked};if(fotoTmp!==null)o.foto=fotoTmp;
   if(id)Object.assign(prod(id),o);else D.productos.push({id:uid(),tipo,...o});
-  save();cerrar();toast('Guardado');render();
+  try{save()}catch(e){alert('El celular se quedó sin espacio para más fotos. Usa fotos de menos productos o quita algunas.');return}cerrar();toast('Guardado');render();
 }
 function borrarProducto(id){if(!confirm('¿Eliminar este producto?'))return;D.productos=D.productos.filter(p=>p.id!==id);save();cerrar();render()}
 
@@ -294,7 +310,21 @@ function verCliente(id){
 
 // --- Más ---
 V.mas=()=>`<h2>Más opciones</h2>
-  <div class="card">${[['gastos','💸','Gastos','Arriendo, compras a proveedores, servicios'],['fiados','📒','Fiados y deudas','Quién te debe y cuánto'],['reportes','📊','Reportes','Ventas, ganancias y lo más vendido'],['ajustes','⚙️','Ajustes y copia de seguridad','Datos del negocio, respaldo']].map(([k,i,t,d])=>`<div class="row" style="cursor:pointer" onclick="go('${k}')"><div class="info"><div>${i} ${t}</div><div class="muted">${d}</div></div><span>›</span></div>`).join('')}</div>`;
+  <div class="card">${[['catalogo','🛍️','Catálogo','Fotos de productos para compartir con clientes'],['gastos','💸','Gastos','Arriendo, compras a proveedores, servicios'],['fiados','📒','Fiados y deudas','Quién te debe y cuánto'],['reportes','📊','Reportes','Ventas, ganancias y lo más vendido'],['ajustes','⚙️','Ajustes y copia de seguridad','Datos del negocio, respaldo']].map(([k,i,t,d])=>`<div class="row" style="cursor:pointer" onclick="go('${k}')"><div class="info"><div>${i} ${t}</div><div class="muted">${d}</div></div><span>›</span></div>`).join('')}</div>`;
+
+// --- Catálogo ---
+V.catalogo=()=>{
+  const l=D.productos.filter(p=>!p.oculto&&(p.tipo==='servicio'||p.stock>0));const g={};
+  l.forEach(p=>{const k=p.categoria||(p.tipo==='servicio'?'Consultas y servicios':'Productos');(g[k]=g[k]||[]).push(p)});
+  return `<h2>🛍️ Catálogo</h2><p class="muted">Solo aparecen los productos con unidades disponibles. Toca uno para compartirlo.</p>
+  <button class="btn ok full" style="margin-bottom:12px" onclick="compartirCatalogo()">📲 Enviar catálogo por WhatsApp</button>
+  ${Object.entries(g).map(([k,ps])=>`<h3 style="margin:14px 0 8px">${esc(k)}</h3><div class="cat">${ps.map(p=>`<div class="it" onclick="compartirProducto('${p.id}')">${foto(p,'im')}<div class="tx"><b>${esc(p.nombre)}</b><span class="pos">${money(p.precio)}</span>${p.desc?`<div class="muted">${esc(p.desc.slice(0,70))}${p.desc.length>70?'…':''}</div>`:''}</div></div>`).join('')}</div>`).join('')||'<div class="empty">Agrega productos para armar el catálogo</div>'}`;
+};
+async function compartirProducto(id){const p=prod(id);const t=`🌸 *${p.nombre}*\n${p.desc?p.desc+'\n':''}💜 ${money(p.precio)}\n\n${D.cfg.nombre}${D.cfg.telefono?' · '+D.cfg.telefono:''}`;
+  if(p.foto&&navigator.canShare){try{const b=await (await fetch(p.foto)).blob();const f=new File([b],'producto.jpg',{type:'image/jpeg'});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],text:t.replace(/\*/g,'')});return}}catch(e){if(e.name==='AbortError')return}}
+  wa('',t)}
+function compartirCatalogo(){const l=D.productos.filter(p=>!p.oculto&&(p.tipo==='servicio'||p.stock>0));const g={};l.forEach(p=>{const k=p.categoria||(p.tipo==='servicio'?'Consultas y servicios':'Productos');(g[k]=g[k]||[]).push(p)});
+  wa('',`🌸 *${D.cfg.nombre}* 🌸\nCatálogo\n`+Object.entries(g).map(([k,ps])=>`\n*${k}*\n`+ps.map(p=>`• ${p.nombre} — ${money(p.precio)}`).join('\n')).join('\n')+`\n\nEscríbeme para hacer tu pedido o agendar tu consulta 💜`)}
 
 // --- Gastos ---
 const CATS=['Compra de productos','Arriendo','Servicios públicos','Insumos','Publicidad','Transporte','Otros'];
