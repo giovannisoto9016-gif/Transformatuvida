@@ -82,17 +82,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const today=()=>new Date().toISOString().slice(0,10);
 const seed=()=>({
   cfg:{nombre:'Kwan Yin Aromaterapia',telefono:'',stockMin:3},
-  productos:[
-    {id:uid(),nombre:'Aceite esencial de lavanda 10ml',tipo:'producto',precio:35000,costo:18000,stock:12},
-    {id:uid(),nombre:'Aceite esencial de eucalipto 10ml',tipo:'producto',precio:32000,costo:16000,stock:8},
-    {id:uid(),nombre:'Aceite de árbol de té 10ml',tipo:'producto',precio:38000,costo:20000,stock:2},
-    {id:uid(),nombre:'Difusor ultrasónico',tipo:'producto',precio:95000,costo:55000,stock:4},
-    {id:uid(),nombre:'Vela aromática de soya',tipo:'producto',precio:28000,costo:12000,stock:15},
-    {id:uid(),nombre:'Sinergia relajante roll-on',tipo:'producto',precio:30000,costo:14000,stock:10},
-    {id:uid(),nombre:'Consulta de aromaterapia (60 min)',tipo:'servicio',precio:80000,costo:0,stock:null},
-    {id:uid(),nombre:'Masaje con aceites esenciales',tipo:'servicio',precio:120000,costo:15000,stock:null},
-    {id:uid(),nombre:'Sinergia personalizada',tipo:'servicio',precio:60000,costo:20000,stock:null}
-  ],
+  productos:[],
   clientes:[],ventas:[],gastos:[],citas:[],abonos:[]
 });
 let D;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
