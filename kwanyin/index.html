@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kwan Yin Aromaterapia</title>
+<meta name="theme-color" content="#6b4e8c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{--p:#6b4e8c;--p2:#8e6bb3;--pl:#f1e9f8;--bg:#faf7fc;--card:#fff;--t:#2d2438;--m:#7a6f86;--ok:#2f8f5b;--bad:#c0392b;--warn:#d68910;--b:#e6dcef}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--t);padding-bottom:84px}
+header{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;padding:16px 16px 14px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:19px;display:flex;align-items:center;gap:10px}
+header h1 img{width:32px;height:32px;border-radius:8px}
+header small{opacity:.85;font-size:13px}
+main{padding:14px;max-width:760px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--b);display:flex;justify-content:space-around;padding:6px 0 calc(6px + env(safe-area-inset-bottom));z-index:6}
+nav button{background:none;border:0;color:var(--m);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px;min-width:56px}
+nav button span{font-size:21px}
+nav button.on{color:var(--p);font-weight:600}
+.card{background:var(--card);border:1px solid var(--b);border-radius:14px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--card);border:1px solid var(--b);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:20px;margin-top:4px}
+.stat small{color:var(--m)}
+h2{font-size:17px;margin:4px 0 12px}
+h3{font-size:15px;margin:0 0 8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--b)}
+.row:last-child{border-bottom:0}
+.row .info{flex:1;min-width:0}
+.row .info div:first-child{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.muted{color:var(--m);font-size:13px}
+.btn{background:var(--p);color:#fff;border:0;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:600;cursor:pointer}
+.btn.sec{background:var(--pl);color:var(--p)}
+.btn.ok{background:var(--ok)}
+.btn.bad{background:var(--bad)}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:8px}
+.btn.full{width:100%}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--b);border-radius:10px;font-size:16px;background:#fff;color:var(--t);font-family:inherit}
+label{display:block;font-size:13px;color:var(--m);margin:10px 0 4px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}
+.tabs button{border:1px solid var(--b);background:#fff;border-radius:20px;padding:7px 13px;font-size:14px;white-space:nowrap;color:var(--t)}
+.tabs button.on{background:var(--p);color:#fff;border-color:var(--p)}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;background:var(--pl);color:var(--p);font-weight:600}
+.tag.bad{background:#fdecea;color:var(--bad)}.tag.ok{background:#e6f4ec;color:var(--ok)}.tag.warn{background:#fdf2e0;color:var(--warn)}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.fab{position:fixed;right:18px;bottom:86px;width:56px;height:56px;border-radius:50%;background:var(--p);color:#fff;font-size:30px;border:0;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:7}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);max-height:90vh}
+dialog::backdrop{background:rgba(30,20,40,.5)}
+.dlg{padding:16px;overflow:auto;max-height:90vh}
+.dlg h2{margin-top:0}
+.empty{text-align:center;color:var(--m);padding:22px 8px}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:30px;height:30px;border-radius:8px;border:1px solid var(--b);background:#fff;font-size:18px}
+.bar{height:8px;background:var(--pl);border-radius:4px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--p2)}
+.total{font-size:22px;font-weight:700;text-align:right;margin:10px 0}
+.toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:#2d2438;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;font-size:14px}
+</style>
+</head>
+<body>
+<header><h1><img src="icon.svg" alt="">Kwan Yin Aromaterapia</h1><small id="hdate"></small></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<dialog id="dlg"><div class="dlg" id="dlgc"></div></dialog>
+
+<script>
+// ---------- Datos ----------
+const KEY='kwanyin-data-v1';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>new Date().toISOString().slice(0,10);
+const seed=()=>({
+  cfg:{nombre:'Kwan Yin Aromaterapia',telefono:'',stockMin:3},
+  productos:[
+    {id:uid(),nombre:'Aceite esencial de lavanda 10ml',tipo:'producto',precio:35000,costo:18000,stock:12},
+    {id:uid(),nombre:'Aceite esencial de eucalipto 10ml',tipo:'producto',precio:32000,costo:16000,stock:8},
+    {id:uid(),nombre:'Aceite de árbol de té 10ml',tipo:'producto',precio:38000,costo:20000,stock:2},
+    {id:uid(),nombre:'Difusor ultrasónico',tipo:'producto',precio:95000,costo:55000,stock:4},
+    {id:uid(),nombre:'Vela aromática de soya',tipo:'producto',precio:28000,costo:12000,stock:15},
+    {id:uid(),nombre:'Sinergia relajante roll-on',tipo:'producto',precio:30000,costo:14000,stock:10},
+    {id:uid(),nombre:'Consulta de aromaterapia (60 min)',tipo:'servicio',precio:80000,costo:0,stock:null},
+    {id:uid(),nombre:'Masaje con aceites esenciales',tipo:'servicio',precio:120000,costo:15000,stock:null},
+    {id:uid(),nombre:'Sinergia personalizada',tipo:'servicio',precio:60000,costo:20000,stock:null}
+  ],
+  clientes:[],ventas:[],gastos:[],citas:[],abonos:[]
+});
+let D;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!D)D=seed();
+const save=()=>localStorage.setItem(KEY,JSON.stringify(D));
+save();
+
+const $=s=>document.querySelector(s);
+const money=n=>'$'+Math.round(n||0).toLocaleString('es-CO');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fdate=d=>d?new Date(d+'T12:00').toLocaleDateString('es-CO',{weekday:'short',day:'numeric',month:'short'}):'';
+const toast=m=>{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)};
+const cli=id=>D.clientes.find(c=>c.id===id);
+const prod=id=>D.productos.find(p=>p.id===id);
+const deuda=cid=>{const f=D.ventas.filter(v=>v.cliente===cid&&v.pago==='Fiado').reduce((a,v)=>a+v.total,0);const ab=D.abonos.filter(a=>a.cliente===cid).reduce((a,x)=>a+x.monto,0);return f-ab};
+const wa=(tel,msg)=>{let t=String(tel||'').replace(/\D/g,'');if(t.length===10)t='57'+t;window.open('https://wa.me/'+t+'?text='+encodeURIComponent(msg),'_blank')};
+const dlg=$('#dlg');
+const abrir=html=>{$('#dlgc').innerHTML=html;dlg.showModal()};
+const cerrar=()=>dlg.close();
+dlg.addEventListener('click',e=>{if(e.target===dlg)cerrar()});
+
+// ---------- Navegación ----------
+const PAGES=[['inicio','🏠','Inicio'],['vender','🛒','Vender'],['agenda','📅','Agenda'],['inventario','🌿','Productos'],['clientes','👥','Clientes'],['mas','☰','Más']];
+let page='inicio',sub={};
+function go(p){page=p;render();scrollTo(0,0)}
+function render(){
+  $('#hdate').textContent=new Date().toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'});
+  $('#nav').innerHTML=PAGES.map(([k,i,l])=>`<button class="${page===k||(k==='mas'&&['gastos','fiados','reportes','ajustes','mas'].includes(page))?'on':''}" onclick="go('${k}')"><span>${i}</span>${l}</button>`).join('');
+  $('#app').innerHTML=(V[page]||V.inicio)();
+}
+
+// ---------- Vistas ----------
+const V={};
+
+V.inicio=()=>{
+  const h=today(),m=h.slice(0,7);
+  const vh=D.ventas.filter(v=>v.fecha===h),vm=D.ventas.filter(v=>v.fecha.startsWith(m));
+  const ing=a=>a.filter(v=>v.pago!=='Fiado').reduce((s,v)=>s+v.total,0)+0;
+  const abH=D.abonos.filter(a=>a.fecha===h).reduce((s,a)=>s+a.monto,0);
+  const abM=D.abonos.filter(a=>a.fecha.startsWith(m)).reduce((s,a)=>s+a.monto,0);
+  const gH=D.gastos.filter(g=>g.fecha===h).reduce((s,g)=>s+g.monto,0);
+  const gM=D.gastos.filter(g=>g.fecha.startsWith(m)).reduce((s,g)=>s+g.monto,0);
+  const vtaM=vm.reduce((s,v)=>s+v.total,0),cosM=vm.reduce((s,v)=>s+v.costo,0);
+  const porCobrar=D.clientes.reduce((s,c)=>s+Math.max(0,deuda(c.id)),0);
+  const citas=D.citas.filter(c=>c.fecha>=h&&c.estado==='Pendiente').sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora)).slice(0,5);
+  const bajos=D.productos.filter(p=>p.tipo==='producto'&&p.stock<=D.cfg.stockMin);
+  return `
+  <div class="grid">
+    <div class="stat"><small>Caja de hoy</small><b class="pos">${money(ing(vh)+abH-gH)}</b><small>${vh.length} venta(s)</small></div>
+    <div class="stat"><small>Ventas del mes</small><b>${money(vtaM)}</b><small>${vm.length} venta(s)</small></div>
+    <div class="stat"><small>Ganancia del mes</small><b class="${vtaM-cosM-gM>=0?'pos':'neg'}">${money(vtaM-cosM-gM)}</b><small>ventas − costos − gastos</small></div>
+    <div class="stat"><small>Te deben (fiados)</small><b class="${porCobrar>0?'neg':''}">${money(porCobrar)}</b><small><a href="#" onclick="go('fiados');return false">Ver fiados</a></small></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h3>📅 Próximas consultas</h3>
+    ${citas.length?citas.map(c=>`<div class="row"><div class="info"><div>${esc(cli(c.cliente)?.nombre||'Cliente')}</div><div class="muted">${fdate(c.fecha)} · ${c.hora} · ${esc(prod(c.servicio)?.nombre||'')}</div></div><span class="tag">${c.fecha===h?'Hoy':''||fdate(c.fecha)}</span></div>`).join(''):'<div class="empty">No hay consultas agendadas</div>'}
+    <button class="btn sec full" style="margin-top:8px" onclick="formCita()">+ Agendar consulta</button>
+  </div>
+  ${bajos.length?`<div class="card"><h3>⚠️ Productos por agotarse</h3>${bajos.map(p=>`<div class="row"><div class="info"><div>${esc(p.nombre)}</div></div><span class="tag ${p.stock<=0?'bad':'warn'}">Quedan ${p.stock}</span></div>`).join('')}</div>`:''}
+  <div class="btns"><button class="btn" style="flex:1" onclick="go('vender')">🛒 Nueva venta</button><button class="btn sec" style="flex:1" onclick="formGasto()">💸 Anotar gasto</button></div>`;
+};
+
+// --- Vender ---
+let cart=[];
+V.vender=()=>{
+  const q=(sub.qv||'').toLowerCase();
+  const list=D.productos.filter(p=>p.nombre.toLowerCase().includes(q));
+  const tot=cart.reduce((s,i)=>s+i.precio*i.cant,0);
+  return `<h2>Nueva venta</h2>
+  <input placeholder="🔍 Buscar producto o servicio" value="${esc(sub.qv||'')}" oninput="sub.qv=this.value;render();const i=document.querySelector('main input');i.focus();i.setSelectionRange(99,99)">
+  <div class="card" style="margin-top:10px">${list.map(p=>`<div class="row"><div class="info"><div>${esc(p.nombre)}</div><div class="muted">${money(p.precio)} ${p.tipo==='servicio'?'· <span class="tag">Servicio</span>':'· Stock: '+p.stock}</div></div><button class="btn sm" onclick="addCart('${p.id}')">+ Agregar</button></div>`).join('')||'<div class="empty">Sin resultados</div>'}</div>
+  <div class="card"><h3>🧾 Carrito</h3>
+  ${cart.length?cart.map((i,k)=>`<div class="row"><div class="info"><div>${esc(i.nombre)}</div><div class="muted">${money(i.precio)} c/u</div></div><div class="qty"><button onclick="qty(${k},-1)">−</button><b>${i.cant}</b><button onclick="qty(${k},1)">+</button></div></div>`).join('')+`<div class="total">Total: ${money(tot)}</div><button class="btn ok full" onclick="cobrar()">Cobrar ${money(tot)}</button>`:'<div class="empty">Agrega productos o servicios</div>'}
+  </div>`;
+};
+function addCart(id){const p=prod(id);const i=cart.find(x=>x.id===id);if(p.tipo==='producto'&&(i?i.cant:0)>=p.stock){toast('No hay más unidades en inventario');return}i?i.cant++:cart.push({id,nombre:p.nombre,precio:p.precio,costo:p.costo,cant:1});toast('Agregado: '+p.nombre);render()}
+function qty(k,d){const i=cart[k],p=prod(i.id);if(d>0&&p.tipo==='producto'&&i.cant>=p.stock){toast('No hay más unidades');return}i.cant+=d;if(i.cant<=0)cart.splice(k,1);render()}
+function cliOptions(sel){return `<option value="">— Sin cliente —</option>`+D.clientes.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.nombre)}</option>`).join('')}
+function cobrar(){
+  const tot=cart.reduce((s,i)=>s+i.precio*i.cant,0);
+  abrir(`<h2>Cobrar ${money(tot)}</h2>
+  <label>Cliente</label><div class="btns"><select id="vc" style="flex:1">${cliOptions()}</select><button class="btn sec sm" onclick="formCliente(null,'vc')">+ Nuevo</button></div>
+  <label>Forma de pago</label><select id="vp"><option>Efectivo</option><option>Nequi</option><option>Daviplata</option><option>Transferencia</option><option>Tarjeta</option><option>Fiado</option></select>
+  <label>Descuento ($)</label><input id="vd" type="number" inputmode="numeric" value="0">
+  <label>Nota</label><input id="vn" placeholder="Opcional">
+  <div class="btns" style="margin-top:14px"><button class="btn sec" onclick="cerrar()">Cancelar</button><button class="btn ok" style="flex:1" onclick="confirmarVenta()">Confirmar venta</button></div>`);
+}
+function confirmarVenta(){
+  const pago=$('#vp').value,cliente=$('#vc').value,desc=+$('#vd').value||0;
+  if(pago==='Fiado'&&!cliente){toast('Para fiar, elige un cliente');return}
+  const sub_=cart.reduce((s,i)=>s+i.precio*i.cant,0);
+  const v={id:uid(),fecha:today(),hora:new Date().toTimeString().slice(0,5),items:cart.map(i=>({...i})),subtotal:sub_,descuento:desc,total:Math.max(0,sub_-desc),costo:cart.reduce((s,i)=>s+i.costo*i.cant,0),pago,cliente,nota:$('#vn').value};
+  v.items.forEach(i=>{const p=prod(i.id);if(p&&p.tipo==='producto')p.stock-=i.cant});
+  D.ventas.push(v);save();cart=[];
+  abrir(`<h2>✅ Venta registrada</h2><p class="total">${money(v.total)}</p><p class="muted">Pago: ${pago}</p>
+  <div class="btns">${cliente&&cli(cliente)?.telefono?`<button class="btn ok" style="flex:1" onclick="enviarRecibo('${v.id}')">📲 Enviar recibo por WhatsApp</button>`:''}<button class="btn sec" style="flex:1" onclick="cerrar();go('inicio')">Listo</button></div>`);
+}
+function enviarRecibo(id){const v=D.ventas.find(x=>x.id===id),c=cli(v.cliente);
+  let m=`🌸 *${D.cfg.nombre}*\nRecibo de compra - ${fdate(v.fecha)}\n\n`+v.items.map(i=>`• ${i.cant} x ${i.nombre}: ${money(i.precio*i.cant)}`).join('\n')+(v.descuento?`\nDescuento: -${money(v.descuento)}`:'')+`\n\n*Total: ${money(v.total)}*\nPago: ${v.pago}\n\n¡Gracias por tu compra, ${c.nombre}! 💜`;
+  if(v.pago==='Fiado')m+=`\nSaldo pendiente: ${money(deuda(c.id))}`;wa(c.telefono,m)}
+
+// --- Agenda ---
+V.agenda=()=>{
+  const f=sub.af||'proximas',h=today();
+  let l=D.citas.slice();
+  if(f==='proximas')l=l.filter(c=>c.fecha>=h&&c.estado==='Pendiente');
+  if(f==='hoy')l=l.filter(c=>c.fecha===h);
+  if(f==='pasadas')l=l.filter(c=>c.fecha<h||c.estado!=='Pendiente');
+  l.sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora));if(f==='pasadas')l.reverse();
+  return `<h2>Agenda de consultas</h2>
+  <div class="tabs">${[['proximas','Próximas'],['hoy','Hoy'],['pasadas','Historial']].map(([k,t])=>`<button class="${f===k?'on':''}" onclick="sub.af='${k}';render()">${t}</button>`).join('')}</div>
+  <div class="card">${l.length?l.map(c=>{const cl=cli(c.cliente),s=prod(c.servicio);return `<div class="row"><div class="info"><div>${esc(cl?.nombre||'Cliente')}</div><div class="muted">${fdate(c.fecha)} · ${c.hora} · ${esc(s?.nombre||'')}${c.nota?'<br>📝 '+esc(c.nota):''}</div>
+  <div class="btns" style="margin-top:6px">${c.estado==='Pendiente'?`<button class="btn ok sm" onclick="atender('${c.id}')">✔ Atendida y cobrar</button>${cl?.telefono?`<button class="btn sec sm" onclick="recordar('${c.id}')">📲 Recordar</button>`:''}<button class="btn sec sm" onclick="formCita('${c.id}')">Editar</button><button class="btn sec sm" onclick="estadoCita('${c.id}','Cancelada')">Cancelar</button>`:''}</div></div>
+  <span class="tag ${c.estado==='Atendida'?'ok':c.estado==='Cancelada'?'bad':''}">${c.estado}</span></div>`}).join(''):'<div class="empty">No hay consultas aquí</div>'}</div>
+  <button class="fab" onclick="formCita()">+</button>`;
+};
+function formCita(id){
+  const c=id?D.citas.find(x=>x.id===id):{fecha:today(),hora:'10:00',estado:'Pendiente'};
+  const servs=D.productos.filter(p=>p.tipo==='servicio');
+  abrir(`<h2>${id?'Editar':'Agendar'} consulta</h2>
+  <label>Cliente</label><div class="btns"><select id="cc" style="flex:1">${cliOptions(c.cliente)}</select><button class="btn sec sm" onclick="formCliente(null,'cc')">+ Nuevo</button></div>
+  <label>Servicio</label><select id="cs">${servs.map(s=>`<option value="${s.id}" ${s.id===c.servicio?'selected':''}>${esc(s.nombre)} — ${money(s.precio)}</option>`).join('')}</select>
+  <div class="grid"><div><label>Fecha</label><input id="cf" type="date" value="${c.fecha}"></div><div><label>Hora</label><input id="ch" type="time" value="${c.hora}"></div></div>
+  <label>Nota</label><textarea id="cn" rows="2" placeholder="Motivo de la consulta, preferencias...">${esc(c.nota||'')}</textarea>
+  <div class="btns" style="margin-top:14px"><button class="btn sec" onclick="cerrar()">Cancelar</button><button class="btn" style="flex:1" onclick="guardarCita('${id||''}')">Guardar</button></div>`);
+}
+function guardarCita(id){
+  if(!$('#cc').value){toast('Elige o crea un cliente');return}
+  const o={cliente:$('#cc').value,servicio:$('#cs').value,fecha:$('#cf').value,hora:$('#ch').value,nota:$('#cn').value};
+  if(id)Object.assign(D.citas.find(x=>x.id===id),o);else D.citas.push({id:uid(),estado:'Pendiente',...o});
+  save();cerrar();toast('Consulta guardada');render();
+}
+function estadoCita(id,e){const c=D.citas.find(x=>x.id===id);if(e==='Cancelada'&&!confirm('¿Cancelar esta consulta?'))return;c.estado=e;save();render()}
+function atender(id){const c=D.citas.find(x=>x.id===id),s=prod(c.servicio);c.estado='Atendida';save();cart=s?[{id:s.id,nombre:s.nombre,precio:s.precio,costo:s.costo,cant:1}]:[];go('vender');cobrar();setTimeout(()=>{$('#vc').value=c.cliente},0)}
+function recordar(id){const c=D.citas.find(x=>x.id===id),cl=cli(c.cliente);wa(cl.telefono,`Hola ${cl.nombre} 🌸, te recordamos tu cita en *${D.cfg.nombre}*:\n📅 ${fdate(c.fecha)} a las ${c.hora}\n🌿 ${prod(c.servicio)?.nombre||''}\n\n¿Nos confirmas tu asistencia? 💜`)}
+
+// --- Inventario ---
+V.inventario=()=>{
+  const f=sub.if||'producto',q=(sub.qi||'').toLowerCase();
+  const l=D.productos.filter(p=>p.tipo===f&&p.nombre.toLowerCase().includes(q)).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  const valor=D.productos.filter(p=>p.tipo==='producto').reduce((s,p)=>s+p.costo*Math.max(0,p.stock),0);
+  return `<h2>Productos y servicios</h2>
+  <div class="tabs"><button class="${f==='producto'?'on':''}" onclick="sub.if='producto';render()">🧴 Productos</button><button class="${f==='servicio'?'on':''}" onclick="sub.if='servicio';render()">💆 Servicios</button></div>
+  ${f==='producto'?`<p class="muted">Valor del inventario (a costo): <b>${money(valor)}</b></p>`:''}
+  <div class="card">${l.map(p=>`<div class="row" onclick="formProducto('${p.id}')" style="cursor:pointer"><div class="info"><div>${esc(p.nombre)}</div><div class="muted">Precio ${money(p.precio)} · Costo ${money(p.costo)} · Ganas ${money(p.precio-p.costo)}</div></div>${p.tipo==='producto'?`<span class="tag ${p.stock<=0?'bad':p.stock<=D.cfg.stockMin?'warn':'ok'}">${p.stock} und</span>`:''}</div>`).join('')||'<div class="empty">Nada por aquí todavía</div>'}</div>
+  <button class="fab" onclick="formProducto(null,'${f}')">+</button>`;
+};
+function formProducto(id,tipo){
+  const p=id?prod(id):{tipo:tipo||'producto',precio:'',costo:'',stock:0};
+  abrir(`<h2>${id?'Editar':'Nuevo'} ${p.tipo==='servicio'?'servicio':'producto'}</h2>
+  <label>Nombre</label><input id="pn" value="${esc(p.nombre||'')}">
+  <div class="grid"><div><label>Precio de venta</label><input id="pp" type="number" inputmode="numeric" value="${p.precio}"></div><div><label>Costo</label><input id="pc" type="number" inputmode="numeric" value="${p.costo}"></div></div>
+  ${p.tipo==='producto'?`<label>Unidades en inventario</label><input id="ps" type="number" inputmode="numeric" value="${p.stock}">${id?`<div class="btns" style="margin-top:6px"><button class="btn sec sm" onclick="$('#ps').value=+$('#ps').value+1">+1</button><button class="btn sec sm" onclick="$('#ps').value=+$('#ps').value+6">+6</button><button class="btn sec sm" onclick="$('#ps').value=+$('#ps').value+12">+12</button></div>`:''}`:''}
+  <div class="btns" style="margin-top:14px">${id?`<button class="btn bad" onclick="borrarProducto('${id}')">Eliminar</button>`:''}<button class="btn sec" onclick="cerrar()">Cancelar</button><button class="btn" style="flex:1" onclick="guardarProducto('${id||''}','${p.tipo}')">Guardar</button></div>`);
+}
+function guardarProducto(id,tipo){
+  const n=$('#pn').value.trim();if(!n){toast('Escribe el nombre');return}
+  const o={nombre:n,precio:+$('#pp').value||0,costo:+$('#pc').value||0,stock:tipo==='producto'?(+$('#ps').value||0):null};
+  if(id)Object.assign(prod(id),o);else D.productos.push({id:uid(),tipo,...o});
+  save();cerrar();toast('Guardado');render();
+}
+function borrarProducto(id){if(!confirm('¿Eliminar este producto?'))return;D.productos=D.productos.filter(p=>p.id!==id);save();cerrar();render()}
+
+// --- Clientes ---
+V.clientes=()=>{
+  const q=(sub.qc||'').toLowerCase();
+  const l=D.clientes.filter(c=>(c.nombre+' '+(c.telefono||'')).toLowerCase().includes(q)).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  return `<h2>Clientes (${D.clientes.length})</h2>
+  <input placeholder="🔍 Buscar cliente" value="${esc(sub.qc||'')}" oninput="sub.qc=this.value;render();const i=document.querySelector('main input');i.focus();i.setSelectionRange(99,99)">
+  <div class="card" style="margin-top:10px">${l.map(c=>{const d=deuda(c.id);return `<div class="row" onclick="verCliente('${c.id}')" style="cursor:pointer"><div class="info"><div>${esc(c.nombre)}</div><div class="muted">${esc(c.telefono||'Sin teléfono')}</div></div>${d>0?`<span class="tag bad">Debe ${money(d)}</span>`:''}</div>`}).join('')||'<div class="empty">Aún no hay clientes</div>'}</div>
+  <button class="fab" onclick="formCliente()">+</button>`;
+};
+function formCliente(id,target){
+  const c=id?cli(id):{};
+  const back=dlg.open&&target?$('#dlgc').innerHTML:null;
+  const vals=back?[...document.querySelectorAll('#dlgc input,#dlgc select,#dlgc textarea')].map(e=>[e.id,e.value]):null;
+  window._backDlg={html:back,vals,target};
+  abrir(`<h2>${id?'Editar':'Nuevo'} cliente</h2>
+  <label>Nombre</label><input id="kn" value="${esc(c.nombre||'')}">
+  <label>Celular (WhatsApp)</label><input id="kt" type="tel" inputmode="tel" value="${esc(c.telefono||'')}">
+  <label>Cumpleaños</label><input id="kb" type="date" value="${c.cumple||''}">
+  <label>Notas (aromas preferidos, alergias, contraindicaciones...)</label><textarea id="kx" rows="3">${esc(c.notas||'')}</textarea>
+  <div class="btns" style="margin-top:14px">${id?`<button class="btn bad" onclick="borrarCliente('${id}')">Eliminar</button>`:''}<button class="btn sec" onclick="volverDlg()">Cancelar</button><button class="btn" style="flex:1" onclick="guardarCliente('${id||''}')">Guardar</button></div>`);
+}
+function volverDlg(nuevo){const b=window._backDlg;if(b&&b.html){$('#dlgc').innerHTML=b.html;b.vals.forEach(([i,v])=>{if(i)$('#'+i).value=v});if(b.target){const s=$('#'+b.target);s.innerHTML=cliOptions(nuevo||s.value);if(nuevo)s.value=nuevo}}else cerrar();window._backDlg=null}
+function guardarCliente(id){
+  const n=$('#kn').value.trim();if(!n){toast('Escribe el nombre');return}
+  const o={nombre:n,telefono:$('#kt').value.trim(),cumple:$('#kb').value,notas:$('#kx').value};
+  let nid=id;if(id)Object.assign(cli(id),o);else{nid=uid();D.clientes.push({id:nid,creado:today(),...o})}
+  save();toast('Cliente guardado');
+  if(window._backDlg&&window._backDlg.html)volverDlg(nid);else{cerrar();render()}
+}
+function borrarCliente(id){if(!confirm('¿Eliminar este cliente?'))return;D.clientes=D.clientes.filter(c=>c.id!==id);save();cerrar();render()}
+function verCliente(id){
+  const c=cli(id),vs=D.ventas.filter(v=>v.cliente===id).sort((a,b)=>b.fecha.localeCompare(a.fecha)),d=deuda(id);
+  const tot=vs.reduce((s,v)=>s+v.total,0),cs=D.citas.filter(x=>x.cliente===id&&x.estado==='Atendida').length;
+  abrir(`<h2>${esc(c.nombre)}</h2>
+  <p class="muted">📱 ${esc(c.telefono||'—')}${c.cumple?' · 🎂 '+fdate(c.cumple):''}</p>
+  ${c.notas?`<div class="card" style="background:var(--pl)">📝 ${esc(c.notas)}</div>`:''}
+  <div class="grid"><div class="stat"><small>Total comprado</small><b>${money(tot)}</b></div><div class="stat"><small>Consultas atendidas</small><b>${cs}</b></div></div>
+  ${d>0?`<div class="card" style="margin-top:10px"><b class="neg">Debe ${money(d)}</b><div class="btns" style="margin-top:8px"><button class="btn ok sm" onclick="formAbono('${id}')">Registrar abono</button>${c.telefono?`<button class="btn sec sm" onclick="cobrarWa('${id}')">📲 Cobrar por WhatsApp</button>`:''}</div></div>`:''}
+  <h3 style="margin-top:12px">Historial de compras</h3>
+  ${vs.length?vs.slice(0,20).map(v=>`<div class="row"><div class="info"><div>${money(v.total)} <span class="tag ${v.pago==='Fiado'?'bad':''}">${v.pago}</span></div><div class="muted">${fdate(v.fecha)} · ${v.items.map(i=>i.cant+' '+esc(i.nombre)).join(', ')}</div></div></div>`).join(''):'<div class="empty">Sin compras aún</div>'}
+  <div class="btns" style="margin-top:14px">${c.telefono?`<button class="btn sec" onclick="wa('${esc(c.telefono)}','Hola ${esc(c.nombre)} 🌸')">💬 WhatsApp</button>`:''}<button class="btn sec" onclick="formCliente('${id}')">Editar</button><button class="btn" style="flex:1" onclick="cerrar()">Cerrar</button></div>`);
+}
+
+// --- Más ---
+V.mas=()=>`<h2>Más opciones</h2>
+  <div class="card">${[['gastos','💸','Gastos','Arriendo, compras a proveedores, servicios'],['fiados','📒','Fiados y deudas','Quién te debe y cuánto'],['reportes','📊','Reportes','Ventas, ganancias y lo más vendido'],['ajustes','⚙️','Ajustes y copia de seguridad','Datos del negocio, respaldo']].map(([k,i,t,d])=>`<div class="row" style="cursor:pointer" onclick="go('${k}')"><div class="info"><div>${i} ${t}</div><div class="muted">${d}</div></div><span>›</span></div>`).join('')}</div>`;
+
+// --- Gastos ---
+const CATS=['Compra de productos','Arriendo','Servicios públicos','Insumos','Publicidad','Transporte','Otros'];
+V.gastos=()=>{
+  const m=sub.gm||today().slice(0,7);
+  const l=D.gastos.filter(g=>g.fecha.startsWith(m)).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  return `<h2>Gastos</h2><label>Mes</label><input type="month" value="${m}" onchange="sub.gm=this.value;render()">
+  <p class="total">Total: ${money(l.reduce((s,g)=>s+g.monto,0))}</p>
+  <div class="card">${l.map(g=>`<div class="row"><div class="info"><div>${money(g.monto)} <span class="tag">${esc(g.cat)}</span></div><div class="muted">${fdate(g.fecha)}${g.desc?' · '+esc(g.desc):''}</div></div><button class="btn sec sm" onclick="borrarGasto('${g.id}')">🗑</button></div>`).join('')||'<div class="empty">Sin gastos este mes</div>'}</div>
+  <button class="fab" onclick="formGasto()">+</button>`;
+};
+function formGasto(){abrir(`<h2>Anotar gasto</h2>
+  <label>Valor</label><input id="gm" type="number" inputmode="numeric">
+  <label>Categoría</label><select id="gc">${CATS.map(c=>`<option>${c}</option>`).join('')}</select>
+  <label>Fecha</label><input id="gf" type="date" value="${today()}">
+  <label>Descripción</label><input id="gd" placeholder="Opcional">
+  <div class="btns" style="margin-top:14px"><button class="btn sec" onclick="cerrar()">Cancelar</button><button class="btn" style="flex:1" onclick="guardarGasto()">Guardar</button></div>`)}
+function guardarGasto(){const m=+$('#gm').value;if(!m){toast('Escribe el valor');return}D.gastos.push({id:uid(),monto:m,cat:$('#gc').value,fecha:$('#gf').value,desc:$('#gd').value});save();cerrar();toast('Gasto guardado');render()}
+function borrarGasto(id){if(!confirm('¿Eliminar este gasto?'))return;D.gastos=D.gastos.filter(g=>g.id!==id);save();render()}
+
+// --- Fiados ---
+V.fiados=()=>{
+  const l=D.clientes.map(c=>({c,d:deuda(c.id)})).filter(x=>x.d>0).sort((a,b)=>b.d-a.d);
+  return `<h2>Fiados y deudas</h2><p class="total">Te deben: ${money(l.reduce((s,x)=>s+x.d,0))}</p>
+  <div class="card">${l.map(({c,d})=>`<div class="row"><div class="info"><div>${esc(c.nombre)}</div><div class="muted neg">Debe ${money(d)}</div></div><div class="btns"><button class="btn ok sm" onclick="formAbono('${c.id}')">Abonar</button>${c.telefono?`<button class="btn sec sm" onclick="cobrarWa('${c.id}')">📲</button>`:''}</div></div>`).join('')||'<div class="empty">🎉 Nadie te debe</div>'}</div>
+  <p class="muted">Para fiar, haz una venta y elige "Fiado" como forma de pago.</p>`;
+};
+function formAbono(cid){abrir(`<h2>Abono de ${esc(cli(cid).nombre)}</h2><p class="muted">Debe ${money(deuda(cid))}</p>
+  <label>Valor del abono</label><input id="am" type="number" inputmode="numeric" value="${deuda(cid)}">
+  <label>Forma de pago</label><select id="ap"><option>Efectivo</option><option>Nequi</option><option>Daviplata</option><option>Transferencia</option></select>
+  <div class="btns" style="margin-top:14px"><button class="btn sec" onclick="cerrar()">Cancelar</button><button class="btn ok" style="flex:1" onclick="guardarAbono('${cid}')">Registrar</button></div>`)}
+function guardarAbono(cid){const m=+$('#am').value;if(!m){toast('Escribe el valor');return}D.abonos.push({id:uid(),cliente:cid,monto:m,pago:$('#ap').value,fecha:today()});save();cerrar();toast('Abono registrado');render()}
+function cobrarWa(cid){const c=cli(cid);wa(c.telefono,`Hola ${c.nombre} 🌸, te saluda *${D.cfg.nombre}*. Te recordamos que tienes un saldo pendiente de *${money(deuda(cid))}*. Puedes pagarlo cuando gustes por Nequi, Daviplata o en efectivo${D.cfg.telefono?' ('+D.cfg.telefono+')':''}. ¡Gracias! 💜`)}
+
+// --- Reportes ---
+V.reportes=()=>{
+  const p=sub.rp||'mes',h=today();let desde;
+  if(p==='hoy')desde=h;else if(p==='semana'){const d=new Date();d.setDate(d.getDate()-6);desde=d.toISOString().slice(0,10)}else if(p==='mes')desde=h.slice(0,7)+'-01';else desde=h.slice(0,4)+'-01-01';
+  const vs=D.ventas.filter(v=>v.fecha>=desde),gs=D.gastos.filter(g=>g.fecha>=desde&&g.fecha<=h);
+  const ven=vs.reduce((s,v)=>s+v.total,0),cos=vs.reduce((s,v)=>s+v.costo,0),gas=gs.reduce((s,g)=>s+g.monto,0);
+  const top={};vs.forEach(v=>v.items.forEach(i=>{top[i.nombre]=top[i.nombre]||{c:0,t:0};top[i.nombre].c+=i.cant;top[i.nombre].t+=i.precio*i.cant}));
+  const tl=Object.entries(top).sort((a,b)=>b[1].t-a[1].t).slice(0,8),mx=tl[0]?.[1].t||1;
+  const pagos={};vs.forEach(v=>pagos[v.pago]=(pagos[v.pago]||0)+v.total);
+  const serv=vs.reduce((s,v)=>s+v.items.filter(i=>prod(i.id)?.tipo==='servicio').reduce((a,i)=>a+i.precio*i.cant,0),0);
+  return `<h2>Reportes</h2>
+  <div class="tabs">${[['hoy','Hoy'],['semana','7 días'],['mes','Este mes'],['ano','Este año']].map(([k,t])=>`<button class="${p===k?'on':''}" onclick="sub.rp='${k}';render()">${t}</button>`).join('')}</div>
+  <div class="grid"><div class="stat"><small>Ventas</small><b>${money(ven)}</b><small>${vs.length} venta(s)</small></div><div class="stat"><small>Gastos</small><b class="neg">${money(gas)}</b></div>
+  <div class="stat"><small>Costo de lo vendido</small><b>${money(cos)}</b></div><div class="stat"><small>Ganancia</small><b class="${ven-cos-gas>=0?'pos':'neg'}">${money(ven-cos-gas)}</b></div></div>
+  <div class="card" style="margin-top:12px"><h3>Productos vs. consultas</h3><div class="row"><span>🧴 Productos</span><b>${money(ven+0-serv)}</b></div><div class="row"><span>💆 Servicios y consultas</span><b>${money(serv)}</b></div></div>
+  <div class="card"><h3>🏆 Lo más vendido</h3>${tl.map(([n,x])=>`<div style="margin:8px 0"><div class="row" style="padding:0;border:0"><span>${esc(n)} <span class="muted">(${x.c})</span></span><b>${money(x.t)}</b></div><div class="bar"><i style="width:${x.t/mx*100}%"></i></div></div>`).join('')||'<div class="empty">Sin ventas en este periodo</div>'}</div>
+  <div class="card"><h3>💳 Formas de pago</h3>${Object.entries(pagos).map(([k,v])=>`<div class="row"><span>${k}</span><b>${money(v)}</b></div>`).join('')||'<div class="empty">—</div>'}</div>`;
+};
+
+// --- Ajustes ---
+V.ajustes=()=>{
+  const cumple=D.clientes.filter(c=>c.cumple&&c.cumple.slice(5,7)===today().slice(5,7));
+  return `<h2>Ajustes</h2>
+  <div class="card"><h3>Datos del negocio</h3>
+  <label>Nombre</label><input id="sn" value="${esc(D.cfg.nombre)}">
+  <label>Celular del negocio</label><input id="st" type="tel" value="${esc(D.cfg.telefono)}">
+  <label>Avisar cuando queden pocas unidades (menos o igual a)</label><input id="sm" type="number" value="${D.cfg.stockMin}">
+  <button class="btn full" style="margin-top:12px" onclick="D.cfg.nombre=$('#sn').value;D.cfg.telefono=$('#st').value;D.cfg.stockMin=+$('#sm').value||0;save();toast('Guardado')">Guardar</button></div>
+  ${cumple.length?`<div class="card"><h3>🎂 Cumpleaños este mes</h3>${cumple.map(c=>`<div class="row"><div class="info"><div>${esc(c.nombre)}</div><div class="muted">${fdate(c.cumple.replace(/^\d{4}/,today().slice(0,4)))}</div></div>${c.telefono?`<button class="btn sec sm" onclick="wa('${esc(c.telefono)}','¡Feliz cumpleaños ${esc(c.nombre)}! 🎂🌸 En ${esc(D.cfg.nombre)} te queremos regalar un 10% de descuento en tu próxima compra 💜')">🎁 Felicitar</button>`:''}</div>`).join('')}</div>`:''}
+  <div class="card"><h3>💾 Copia de seguridad</h3><p class="muted">Tus datos se guardan solo en este celular. Descarga una copia de vez en cuando y guárdala en Drive o envíatela por WhatsApp.</p>
+  <div class="btns"><button class="btn ok" onclick="exportar()">⬇️ Descargar copia</button><label class="btn sec" style="margin:0;color:var(--p)">⬆️ Restaurar copia<input type="file" accept=".json" style="display:none" onchange="importar(this.files[0])"></label></div></div>
+  <div class="card"><h3>Zona de cuidado</h3><button class="btn bad" onclick="if(confirm('¿Borrar TODOS los datos? Esto no se puede deshacer.')&&confirm('¿Segura? Descarga una copia antes.')){localStorage.removeItem(KEY);location.reload()}">Borrar todos los datos</button></div>`;
+};
+function exportar(){const b=new Blob([JSON.stringify(D,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kwanyin-copia-'+today()+'.json';a.click();D.cfg.ultimaCopia=today();save()}
+function importar(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.productos||!x.ventas)throw 0;if(!confirm('Esto reemplazará los datos actuales. ¿Continuar?'))return;D=x;save();toast('Copia restaurada');go('inicio')}catch(e){alert('El archivo no es una copia válida')}};r.readAsText(f)}
+
+render();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
